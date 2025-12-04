@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Immobilien-Kalkulator – Ein- & Mehrfamilienhaus</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-card: #111827;
+      --bg-input: #020617;
+      --border-subtle: #1f2937;
+      --text: #e5e7eb;
+      --text-muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --danger: #f97373;
+      --success: #4ade80;
+      --danger-soft: rgba(248, 113, 113, 0.15);
+      --success-soft: rgba(74, 222, 128, 0.15);
+      --warning-soft: rgba(234, 179, 8, 0.1);
+      --radius-lg: 18px;
+      --radius-xl: 26px;
+      --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.65);
+      --shadow-subtle: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0, #020617 40%, #000 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1180px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.98));
+      border-radius: 32px;
+      padding: 26px 26px 30px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      backdrop-filter: blur(24px);
+    }
+
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .title-block h1 {
+      font-size: 1.4rem;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-pill {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      background: var(--accent-soft);
+      color: #e0f2fe;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      color: #cbd5f5;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .pill-right {
+      text-align: right;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        padding: 18px 16px 22px;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      body {
+        padding: 0;
+        align-items: stretch;
+      }
+    }
+
+    .card {
+      background: radial-gradient(circle at top left, #111827 0, #020617 55%);
+      border-radius: var(--radius-xl);
+      padding: 16px 16px 18px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-subtle);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.96rem;
+      font-weight: 600;
+    }
+
+    .card-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 12px;
+    }
+
+    @media (max-width: 720px) {
+      .input-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.8rem;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .form-label {
+      color: #e5e7eb;
+    }
+
+    .form-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .input-wrapper {
+      position: relative;
+    }
+
+    .input {
+      width: 100%;
+      padding: 8px 9px;
+      padding-right: 40px;
+      border-radius: 11px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      background: radial-gradient(circle at top left, #020617 0, #020617 40%, #020617 100%);
+      color: var(--text);
+      font-size: 0.82rem;
+      outline: none;
+      transition: border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+    }
+
+    .input::placeholder {
+      color: rgba(148, 163, 184, 0.5);
+    }
+
+    .input:focus {
+      border-color: rgba(56, 189, 248, 0.9);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.55);
+      background: radial-gradient(circle at top left, #020617 0, #020617 40%, #020617 100%);
+    }
+
+    .input-unit {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+      justify-content: flex-end;
+    }
+
+    .button {
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.7);
+      background: radial-gradient(circle at 20% 0%, #0ea5e9 0, #0369a1 40%, #020617 100%);
+      color: white;
+      font-size: 0.8rem;
+      padding: 7px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.9);
+    }
+
+    .button span.icon {
+      font-size: 0.9rem;
+      transform: translateY(0.5px);
+    }
+
+    .button:active {
+      transform: translateY(1px);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.8);
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .kpi-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-value-strong {
+      font-size: 1.02rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-result {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 0.8rem;
+      border: 1px solid transparent;
+    }
+
+    .pill-positive {
+      background: var(--success-soft);
+      color: var(--success);
+      border-color: rgba(74, 222, 128, 0.9);
+    }
+
+    .pill-negative {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.9);
+    }
+
+    .pill-neutral {
+      background: var(--warning-soft);
+      color: #eab308;
+      border-color: rgba(234, 179, 8, 0.8);
+    }
+
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    .section-divider {
+      border-top: 1px dashed rgba(55, 65, 81, 0.9);
+      margin: 10px 0;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .chip {
+      font-size: 0.72rem;
+      padding: 3px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(75, 85, 99, 0.9);
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    .footer-note {
+      margin-top: 10px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .footer-note strong {
+      color: #e5e7eb;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>
+          <span class="title-pill">Deal Check</span>
+          Kalkulator Ein- & Mehrfamilienhaus
+        </h1>
+        <p class="subtitle">
+          Schneller Go/No-Go auf Basis von Cashflow, Gesamtkosten und optionaler Denkmal-AfA.
+        </p>
+        <div class="badge-row">
+          <span class="badge">Ankauf-Entscheidung</span>
+          <span class="badge">Denkmal-AfA Vergleich</span>
+          <span class="badge">Cashflow-Fokus</span>
+        </div>
+      </div>
+      <div class="pill-right">
+        <div>Modell: <strong>Vereinfachter Projekt-Check</strong></div>
+        <div style="font-size:0.75rem;opacity:.85;">Nicht steuer- oder rechtsverbindlich.</div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- Eingaben -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Eingabedaten</div>
+            <div class="card-subtitle">Bitte mit Punkt oder Komma eingeben (z. B. 2.5 oder 2,5).</div>
+          </div>
+        </div>
+
+        <form id="calc-form">
+          <div class="input-grid">
+            <!-- Kaufpreis -->
+            <div class="form-field">
+              <div class="label-row">
+                <label class="form-label" for="kaufpreis">Kaufpreis</label>
+                <span class="form-hint">inkl. Boden & Gebäude</span>
+              </div>
+              <div class="input-wrapper">
+                <input
+                  class="input"
+                  id="kaufpreis"
+                  type="text"
+                  placeholder="z. B. 750000"
+                  inputmode="decimal"
+                />
+                <span class="input-unit">€</span>
+              </div>
+            </div>
+
+            <!-- Nebenkosten -->
+            <div class="form-field">
+              <div class="label-row">
+                <label class="form-label" for="nebenkostenProzent">Nebenkosten</label>
+                <span class="form-hint">GrESt, Notar, Makler</span>
+              </div>
+              <div class="input-wrapper">
+                <input
+                  class="input"
+                  id="nebenkostenProzent"
+                  type="text"
+                  placeholder="z. B. 10"
+                  inputmode="decimal"
+                />
+                <span class="input-unit">%</span>
+              </div>
+            </div>
+
+            <!-- Renovierung -->
+            <div class="form-field">
+              <div class="label-row">
+                <label class="form-label" for="renovierung">Renovierung / Sanierung</label>
+                <span class="form-hint">Capex beim Ankauf</span>
+              </div>
+              <div class="input-wrapper">
+                <input
+                  class="input"
+                  id="renovierung"
+                  type="text"
+                  placeholder="z. B. 150000"
+                  inputmode="decimal"
+                />
+                <span class="input-unit">€</span>
+              </div>
+            </div>
+
+            <!-- Mieteinnahmen -->
+            <div class="form-field">
+              <div class="label-row">
+                <label class="form-label" for="mieteJahr">Mieteinnahmen / Jahr</label>
+                <span class="form-hint">kalt, aktuell oder geplant</span>
+              </div>
+              <div class="input-wrapper">
+                <input
+                  class="input"
+                  id="mieteJahr"
+                  type="text"
+                  placeholder="z. B. 90000"
+                  inputmode="decimal"
+                />
+                <span class="input-unit">€/Jahr</span>
+              </div>
+            </div>
+
+            <!-- Bewirtschaftungskosten -->
+            <div class="form-field">
+              <div class="label-row">
+                <label class="form-label" for="bewirtschaftungJahr">Bewirtschaftung / Jahr</label>
+                <span class="form-hint">Rücklagen, Verwalt., Leerstand</span>
+              </div>
+              <div class="input-wrapper">
+                <input
+                  class="input"
+                  id="bewirtschaftungJahr"
+                  type="text"
+                  placeholder="z. B. 25000"
+                  inputmode="decimal"
+                />
+                <span class="input-unit">€/Jahr</span>
+              </div>
+            </div>
+
+            <!-- Zins -->
+            <div class="form-field">
+              <div class="label-row">
+                <label class="form-label" for="zinsProzent">Finanzierungszins</label>
+                <span class="form-hint">Nominalzins des Darlehens</span>
+              </div>
+              <div class="input-wrapper">
+                <input
+                  class="input"
+                  id="zinsProzent"
+                  type="text"
+                  placeholder="z. B. 4"
+                  inputmode="decimal"
+                />
+                <span class="input-unit">%</span>
+              </div>
+            </div>
+
+            <!-- Denkmal AfA -->
+            <div class="form-field">
+              <div class="label-row">
+                <label class="form-label" for="denkmalAfaProzent">Denkmal-AfA (jährlich)</label>
+                <span class="form-hint">0, falls kein Denkmal</span>
+              </div>
+              <div class="input-wrapper">
+                <input
+                  class="input"
+                  id="denkmalAfaProzent"
+                  type="text"
+                  placeholder="z. B. 9"
+                  inputmode="decimal"
+                />
+                <span class="input-unit">%</span>
+              </div>
+            </div>
+
+            <!-- Haltedauer -->
+            <div class="form-field">
+              <div class="label-row">
+                <label class="form-label" for="haltedauer">Haltedauer</label>
+                <span class="form-hint">Investitionszeitraum</span>
+              </div>
+              <div class="input-wrapper">
+                <input
+                  class="input"
+                  id="haltedauer"
+                  type="text"
+                  placeholder="z. B. 10"
+                  inputmode="decimal"
+                />
+                <span class="input-unit">Jahre</span>
+              </div>
+            </div>
+
+            <!-- Steuersatz -->
+            <div class="form-field">
+              <div class="label-row">
+                <label class="form-label" for="steuersatz">persönlicher Steuersatz</label>
+                <span class="form-hint">auf Mieteinkünfte</span>
+              </div>
+              <div class="input-wrapper">
+                <input
+                  class="input"
+                  id="steuersatz"
+                  type="text"
+                  placeholder="z. B. 42"
+                  inputmode="decimal"
+                />
+                <span class="input-unit">%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="inline-row">
+            <button type="submit" class="button">
+              <span class="icon">⚙️</span>
+              <span>Berechnen</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Ergebnisse -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Ergebnisse & Deal-Ampel</div>
+            <div class="card-subtitle">
+              Vereinfachte Projektbetrachtung aus Sicht laufender Cashflows & Denkmal-AfA.
+            </div>
+          </div>
+        </div>
+
+        <div class="results-grid">
+          <!-- Basismetriken -->
+          <div>
+            <div class="kpi-row">
+              <span class="kpi-label">Gesamtkosten (Kauf + NK + Reno)</span>
+              <span class="kpi-value" id="kpi-gesamtkosten">–</span>
+            </div>
+            <div class="kpi-row">
+              <span class="kpi-label">Jahreszinslast (nur Zins auf Kaufpreis)</span>
+              <span class="kpi-value" id="kpi-zinsjahr">–</span>
+            </div>
+            <div class="kpi-row">
+              <span class="kpi-label">Jahres-Cashflow vor Steuern</span>
+              <span class="kpi-value-strong" id="kpi-cashflowjahr">–</span>
+            </div>
+            <div class="section-divider"></div>
+          </div>
+
+          <!-- Denkmal-AfA -->
+          <div>
+            <div class="kpi-row">
+              <span class="kpi-label">jährliche Denkmal-AfA (auf Kaufpreis)</span>
+              <span class="kpi-value" id="kpi-afaJahr">–</span>
+            </div>
+            <div class="kpi-row">
+              <span class="kpi-label">Steuerersparnis / Jahr durch AfA</span>
+              <span class="kpi-value" id="kpi-ersparnisJahr">–</span>
+            </div>
+            <div class="kpi-row">
+              <span class="kpi-label">Steuerersparnis gesamt (Haltedauer)</span>
+              <span class="kpi-value" id="kpi-ersparnisGesamt">–</span>
+            </div>
+            <div class="section-divider"></div>
+          </div>
+
+          <!-- Ergebnis ohne & mit AfA -->
+          <div>
+            <div class="kpi-row">
+              <span class="kpi-label">Projekt-Ergebnis ohne Denkmal-AfA</span>
+              <span class="kpi-value-strong" id="kpi-ohneAfa">–</span>
+            </div>
+            <div class="kpi-row" style="margin-top:4px;">
+              <span class="kpi-label">Ampel ohne AfA</span>
+              <span id="badge-ohneAfa" class="pill-result pill-neutral">
+                <span class="pill-dot"></span>
+                <span>Bitte Werte eingeben</span>
+              </span>
+            </div>
+            <div class="section-divider"></div>
+          </div>
+
+          <div>
+            <div class="kpi-row">
+              <span class="kpi-label">Projekt-Ergebnis mit Denkmal-AfA</span>
+              <span class="kpi-value-strong" id="kpi-mitAfa">–</span>
+            </div>
+            <div class="kpi-row" style="margin-top:4px;">
+              <span class="kpi-label">Ampel mit Denkmal-AfA</span>
+              <span id="badge-mitAfa" class="pill-result pill-neutral">
+                <span class="pill-dot"></span>
+                <span>Bitte Werte eingeben</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Kleiner Hinweis -->
+          <div class="chip-row">
+            <span class="chip">Cashflow-Modell ohne Verkaufserlös</span>
+            <span class="chip">Zinslast auf Kaufpreis, Tilgung nicht berücksichtigt</span>
+            <span class="chip">Denkmal-AfA vereinfacht auf Gesamtkaufpreis</span>
+          </div>
+
+          <p class="footer-note">
+            <strong>Hinweis:</strong> Dieses Tool ersetzt keine individuelle Steuer- oder Rechtsberatung.
+            Es ist ein pragmatischer Projektentwickler-Check für schnelle Go/No-Go-Entscheidungen.
+          </p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    function parseNumber(value) {
+      if (!value) return 0;
+      const normalized = value.toString().replace(".", "").replace(",", ".");
+      const num = parseFloat(normalized);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function formatCurrency(value) {
+      if (!isFinite(value)) return "–";
+      return value.toLocaleString("de-DE", {
+        style: "currency",
+        currency: "EUR",
+        maximumFractionDigits: 0,
+      });
+    }
+
+    function formatCurrencyPrecise(value) {
+      if (!isFinite(value)) return "–";
+      return value.toLocaleString("de-DE", {
+        style: "currency",
+        currency: "EUR",
+        maximumFractionDigits: 2,
+      });
+    }
+
+    function updateBadge(element, value, labelPositive, labelNegative) {
+      element.classList.remove("pill-positive", "pill-negative", "pill-neutral");
+
+      if (!isFinite(value)) {
+        element.classList.add("pill-neutral");
+        element.innerHTML = '<span class="pill-dot"></span><span>Bitte Werte eingeben</span>';
+        return;
+      }
+
+      if (value > 0) {
+        element.classList.add("pill-positive");
+        element.innerHTML =
+          '<span class="pill-dot"></span><span>' + (labelPositive || "Projekt lohnt sich") + "</span>";
+      } else if (value < 0) {
+        element.classList.add("pill-negative");
+        element.innerHTML =
+          '<span class="pill-dot"></span><span>' + (labelNegative || "Projekt kritisch") + "</span>";
+      } else {
+        element.classList.add("pill-neutral");
+        element.innerHTML =
+          '<span class="pill-dot"></span><span>Ergebnis neutral</span>';
+      }
+    }
+
+    function recalc() {
+      const kaufpreis = parseNumber(document.getElementById("kaufpreis").value);
+      const nebenkostenPct = parseNumber(document.getElementById("nebenkostenProzent").value);
+      const renovierung = parseNumber(document.getElementById("renovierung").value);
+      const mieteJahr = parseNumber(document.getElementById("mieteJahr").value);
+      const bewirtschaftungJahr = parseNumber(document.getElementById("bewirtschaftungJahr").value);
+      const zinsPct = parseNumber(document.getElementById("zinsProzent").value);
+      const denkmalAfaPct = parseNumber(document.getElementById("denkmalAfaProzent").value);
+      const haltedauer = parseNumber(document.getElementById("haltedauer").value);
+      const steuersatzPct = parseNumber(document.getElementById("steuersatz").value);
+
+      // Gesamtkosten: Kaufpreis + Nebenkosten + Renovierung
+      const nebenkosten = kaufpreis * (nebenkostenPct / 100);
+      const gesamtkosten = kaufpreis + nebenkosten + renovierung;
+
+      // Zinslast / Jahr (vereinfachend auf Kaufpreis)
+      const zinsJahr = kaufpreis * (zinsPct / 100);
+
+      // Cashflow / Jahr vor Steuern
+      const cashflowJahr = mieteJahr - bewirtschaftungJahr - zinsJahr;
+
+      // Denkmal-AfA / Jahr (vereinfachend auf gesamten Kaufpreis)
+      const afaJahr = kaufpreis * (denkmalAfaPct / 100);
+
+      // Steuerersparnis / Jahr durch AfA
+      const steuersatz = steuersatzPct / 100;
+      const ersparnisJahr = afaJahr * steuersatz;
+
+      // Gesamte Steuerersparnis über Haltedauer
+      const ersparnisGesamt = ersparnisJahr * haltedauer;
+
+      // Projekt-Ergebnis ohne AfA (Cashflow * Jahre – Gesamtkosten)
+      const ergebnisOhneAfa = cashflowJahr * haltedauer - gesamtkosten;
+
+      // Projekt-Ergebnis mit AfA (ohne + Steuerersparnis)
+      const ergebnisMitAfa = ergebnisOhneAfa + ersparnisGesamt;
+
+      // Ausgabe in UI
+      document.getElementById("kpi-gesamtkosten").textContent =
+        isFinite(gesamtkosten) && gesamtkosten !== 0 ? formatCurrency(gesamtkosten) : "–";
+
+      document.getElementById("kpi-zinsjahr").textContent =
+        isFinite(zinsJahr) && zinsJahr !== 0 ? formatCurrencyPrecise(zinsJahr) : "–";
+
+      document.getElementById("kpi-cashflowjahr").textContent =
+        isFinite(cashflowJahr) && cashflowJahr !== 0 ? formatCurrencyPrecise(cashflowJahr) : "–";
+
+      document.getElementById("kpi-afaJahr").textContent =
+        isFinite(afaJahr) && afaJahr !== 0 ? formatCurrencyPrecise(afaJahr) : "–";
+
+      document.getElementById("kpi-ersparnisJahr").textContent =
+        isFinite(ersparnisJahr) && ersparnisJahr !== 0 ? formatCurrencyPrecise(ersparnisJahr) : "–";
+
+      document.getElementById("kpi-ersparnisGesamt").textContent =
+        isFinite(ersparnisGesamt) && ersparnisGesamt !== 0 ? formatCurrencyPrecise(ersparnisGesamt) : "–";
+
+      document.getElementById("kpi-ohneAfa").textContent =
+        isFinite(ergebnisOhneAfa) && ergebnisOhneAfa !== 0
+          ? formatCurrencyPrecise(ergebnisOhneAfa)
+          : "–";
+
+      document.getElementById("kpi-mitAfa").textContent =
+        isFinite(ergebnisMitAfa) && ergebnisMitAfa !== 0
+          ? formatCurrencyPrecise(ergebnisMitAfa)
+          : "–";
+
+      const badgeOhne = document.getElementById("badge-ohneAfa");
+      const badgeMit = document.getElementById("badge-mitAfa");
+
+      if (kaufpreis <= 0 || haltedauer <= 0 || mieteJahr === 0) {
+        updateBadge(badgeOhne, NaN);
+        updateBadge(badgeMit, NaN);
+      } else {
+        updateBadge(
+          badgeOhne,
+          ergebnisOhneAfa,
+          "Deal tragfähig (ohne AfA)",
+          "Deal kritisch (ohne AfA)"
+        );
+        updateBadge(
+          badgeMit,
+          ergebnisMitAfa,
+          "Deal tragfähig (mit Denkmal-AfA)",
+          "Deal kritisch (trotz AfA)"
+        );
+      }
+    }
+
+    document.getElementById("calc-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      recalc();
+    });
+
+    // Live-Update bei Eingabe
+    const inputs = document.querySelectorAll("#calc-form .input");
+    inputs.forEach((input) => {
+      input.addEventListener("input", () => {
+        recalc();
+      });
+    });
+  </script>
+</body>
+</html>
